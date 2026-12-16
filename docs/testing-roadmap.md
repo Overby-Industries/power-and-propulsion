@@ -13,10 +13,15 @@ Mirrors the roadmap in [`papers/2026-mhd-power-propulsion`](https://github.com/O
 ## What "done" looks like for Phase I
 
 - [x] Non-dimensional sizing library with unit tests (`sim/`)
+- [x] The candidate point checked against every paper target in code
+      (`opp::checkAgainstTargets()`), not just printed
 - [x] Flight-phase FSM with an `MHD_Activation` sub-FSM matching the
       plasma-ignition -> field-ramp -> thrust-stabilize sequence (`firmware/`)
 - [ ] A design point validated against real benchtop conductivity/density
       measurements once Phase II starts (currently uses literature-range
       placeholder values, see `sim/src/main.cpp`)
 - [ ] CAD geometry ([`cad/mhd_core_blender.py`](../cad/mhd_core_blender.py))
-      dimensioned to match whatever design point Phase I settles on
+      dimensioned to match whatever design point Phase I settles on.
+      The CAD channel now tracks the sim's candidate point
+      (`opp::benchtopCandidate()`), and `ctest` fails if the two drift; this
+      closes once that point is the one Phase I settles on.

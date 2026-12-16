@@ -5,28 +5,48 @@
 //
 // These example numbers are ONE self-consistent point in the design space,
 // not a claim that any benchtop core will be built to exactly these specs
-// -- finding a good point is what this tool is for. Change the values
-// below and re-run to explore the trade space.
+// -- finding a good point is what this tool is for. Change the values in
+// opp::benchtopCandidate() (opp/design_point.hpp) and re-run to explore the
+// trade space.
+#include <cstring>
+#include <iomanip>
 #include <iostream>
 
+#include "opp/design_point.hpp"
 #include "opp/lorentz_thruster.hpp"
 #include "opp/mhd_generator.hpp"
 #include "opp/solar_wind.hpp"
 
-int main() {
-  // --- MHD generator: one candidate benchtop design point ---
-  opp::MHDGeneratorConfig genCfg{};
-  genCfg.magneticField_T = 1.5;         // within the 0.5-3 T target range
-  genCfg.channelLength_m = 0.4;         // within the 20-80 cm target range
-  genCfg.channelHeight_m = 0.03;        // within the 1-5 cm target range
-  genCfg.conductivity_Spm = 100.0;      // within the 100-1000 S/m target range
-  genCfg.density_kgpm3 = 0.01;          // low-pressure seeded vapor, not free-stream plasma
-  genCfg.velocity_mps = 1000.0;
-  genCfg.dynamicViscosity_Pas = 1.0e-5; // typical low-density gas
+namespace {
 
-  const double channelWidth_m = 0.1;    // within the 5-15 cm target range
-  const double crossSectionArea_m2 = genCfg.channelHeight_m * channelWidth_m;
-  const double hallParameter = 0.5;      // moderate Hall drift, needs segmented electrodes
+// Machine-readable channel geometry for the CAD consistency test
+// (cad/tests/test_cad_matches_design_point.py). Geometry only: the CAD model
+// has no use for fluid properties.
+void printDesignPointJson(const opp::DesignPoint& p) {
+  std::cout << std::setprecision(17) << "{\n"
+            << "  \"channelLength_m\": " << p.channelLength_m << ",\n"
+            << "  \"channelHeight_m\": " << p.channelHeight_m << ",\n"
+            << "  \"channelWidth_m\": " << p.channelWidth_m << ",\n"
+            << "  \"magneticField_T\": " << p.magneticField_T << "\n"
+            << "}\n";
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+  // Edit opp::benchtopCandidate() in opp/design_point.hpp to explore a
+  // different point; the CAD script is held to the same geometry by ctest.
+  const opp::DesignPoint point = opp::benchtopCandidate();
+
+  if (argc > 1 && std::strcmp(argv[1], "--design-point-json") == 0) {
+    printDesignPointJson(point);
+    return 0;
+  }
+
+  // --- MHD generator: one candidate benchtop design point ---
+  const opp::MHDGeneratorConfig genCfg = point.generatorConfig();
+  const double crossSectionArea_m2 = point.crossSectionArea_m2();
+  const double hallParameter = point.hallParameter;
 
   opp::MHDGenerator generator(genCfg);
 
@@ -44,6 +64,16 @@ int main() {
   std::cout << "Est. power (upper bound): "
             << generator.estimatedPower_W(hallParameter, crossSectionArea_m2) / 1000.0
             << " kW  (total resistive dissipation, NOT a matched-load design number)\n\n";
+
+  // --- The same point against every target the paper sets ---
+  const opp::TargetReport report = opp::checkAgainstTargets(point);
+  std::cout << "=== Design point vs. paper targets ===\n";
+  for (const opp::TargetCheck& c : report.checks) {
+    std::cout << (c.pass() ? "  PASS  " : "  FAIL  ") << std::left << std::setw(36) << c.name
+              << std::right << c.value << "  (target: " << c.target << ")\n";
+  }
+  std::cout << (report.allPass() ? "All targets met.\n\n"
+                                 : "One or more targets missed -- see FAIL lines above.\n\n");
 
   // --- Same channel, reconfigured as a Lorentz thruster ---
   opp::LorentzThrusterConfig thrCfg{};
