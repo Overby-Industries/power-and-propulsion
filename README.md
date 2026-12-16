@@ -26,8 +26,9 @@ power-and-propulsion/
 │   ├── testing-roadmap.md      # Phase I-IV, what's done vs. not
 │   └── concept-notes.md        # original brainstorm, historical record
 ├── sim/                        # C++17 non-dimensional sizing library
-│   ├── include/opp/            # mhd_generator.hpp, lorentz_thruster.hpp, solar_wind.hpp
-│   ├── src/main.cpp            # Phase I sizing demo (prints Ha, N, Rm, power, thrust)
+│   ├── include/opp/            # mhd_generator.hpp, lorentz_thruster.hpp, solar_wind.hpp,
+│   │                           # design_point.hpp (the benchtop point + paper-target checks)
+│   ├── src/main.cpp            # Phase I sizing demo (prints Ha, N, Rm, power, thrust, target checks)
 │   ├── tests/                  # plain-assert sanity tests, run via ctest
 │   └── CMakeLists.txt
 ├── firmware/                   # Flight-phase FSM (Arduino / PlatformIO)
@@ -35,7 +36,8 @@ power-and-propulsion/
 │   ├── src/shuttle_fsm.ino     # Arduino Uno entry point (non-blocking, watchdog-guarded)
 │   └── test/test_fsm/          # Unity-based logic tests, run natively via `pio test -e native`
 ├── cad/
-│   └── mhd_core_blender.py     # starter geometry: channel, coil wraps, nozzle
+│   ├── mhd_core_blender.py     # starter geometry: duct, segmented electrodes, magnet poles, nozzle
+│   └── tests/                  # ctest: CAD channel must match the sim's design point
 ├── diagrams/
 │   └── mhd-core-diagram.excalidraw
 └── platformio.ini
@@ -50,6 +52,12 @@ cmake --build sim/build
 ctest --test-dir sim/build --output-on-failure
 ./sim/build/opp_sim_demo   # prints Ha / N / Rm / power / thrust for one candidate design point
 ```
+
+The candidate point lives in `opp::benchtopCandidate()`
+(`sim/include/opp/design_point.hpp`). `ctest` also checks that the CAD script's
+channel matches it; that needs Python 3. With Blender's `bpy` module
+importable (`pip install bpy`), the same test also builds the scene headlessly
+and measures it.
 
 **Firmware (`firmware/`), via [PlatformIO](https://platformio.org/):**
 ```bash

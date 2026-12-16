@@ -12,6 +12,8 @@ out of sync with each other.
 | Faraday's law, motional EMF, Hall current (Sec. 4) | [`sim/include/opp/mhd_generator.hpp`](../sim/include/opp/mhd_generator.hpp) -- `idealFaradayVoltage_V()`, `effectiveConductivity()` |
 | Hartmann number, interaction parameter, magnetic Reynolds number (Sec. 4.1) | `MHDGenerator::hartmannNumber()`, `interactionParameter()`, `magneticReynoldsNumber()` |
 | Lorentz body force, thruster mode (Sec. 5) | [`sim/include/opp/lorentz_thruster.hpp`](../sim/include/opp/lorentz_thruster.hpp) -- `bodyForceDensity_Npm3()`, `thrust_N()` |
+| Benchtop design point and its targets (Sec. 4.1: Ha >> 1, N ~ 1-10, Rm << 1; geometry and electrode current-density ranges) | [`sim/include/opp/design_point.hpp`](../sim/include/opp/design_point.hpp) -- `benchtopCandidate()`, `checkAgainstTargets()`. "Ha >> 1" is read as Ha >= 10 and "Rm << 1" as Rm <= 0.1. |
+| Channel geometry and field orientation (v along the flow, B across the width, v x B across the electrode gap) | [`cad/mhd_core_blender.py`](../cad/mhd_core_blender.py), held to `benchtopCandidate()` by `cad/tests/test_cad_matches_design_point.py` |
 | Solar wind trickle power (Sec. 6) | [`sim/include/opp/solar_wind.hpp`](../sim/include/opp/solar_wind.hpp) -- `dynamicPressure_Pa()`, `availablePower_W()` |
 | MHD activation flight-phase sequencing (plasma ignition -> field ramp -> thrust stabilize) | [`firmware/lib/shuttle_fsm`](../firmware/lib/shuttle_fsm) -- `MHDSubState`, `ShuttleFSM::updateMHDSubStates()` |
 
